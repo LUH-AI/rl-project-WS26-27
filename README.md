@@ -23,9 +23,20 @@ Software: three [uv](https://docs.astral.sh/uv/) venvs, kept separate because th
 They exchange policies as `.npz` files and commands/camera frames over local UDP (`command_bus/`).
 Each venv's versions are pinned in its `pyproject.toml` and `uv.lock` (root, `deploy/`, `vla/`), together with the commits of the `third_party/` repos in the install scripts.
 ```bash
-./scripts/install_deploy.sh        # deploy/.venv: talks to the robot (unitree_sdk2_python)
-./scripts/install_vla.sh           # vla/.venv: OmniVLA edge model (add --full for the full 7B model, ~16 GB)
-./scripts/install_isaaclab.sh      # optional, .venv: Isaac Lab + unitree_rl_lab, only for training (step 2)
+make install          # deploy/.venv: talks to the robot (unitree_sdk2_python)
+make install-vla      # vla/.venv: OmniVLA edge model (make install-vla-full for the full 7B model, ~16 GB)
+make install-train    # optional, .venv: Isaac Lab + unitree_rl_lab, only for training (step 2)
+```
+See `make help` for all commands.
+
+Test the setup (the robot tests need `GO2_IFACE`, see step 0):
+```bash
+make test             # no hardware needed
+make check-robot      # robot state and front camera
+make check-jetson     # Jetson and depth camera, needs ssh-copy-id unitree@192.168.123.18 once
+make check-vla        # VLA edge model
+make check-chain      # camera, VLA and bridge in a dry run
+make check-motion     # moves the robot, keep 1.5 m clear and the remote in hand
 ```
 
 Shared workstation: `/tmp` is shared by all accounts, and some tools write to fixed paths there.
@@ -52,6 +63,7 @@ Check the link:
 ```bash
 ip -br addr show $GO2_IFACE   # should list a 192.168.123.x address
 ping 192.168.123.161          # the robot
+make check-robot
 ```
 **Optional, needs sudo:** only if no `192.168.123.x` address is listed, add one (lost on reboot, ask an admin to make it permanent):
 ```bash
@@ -73,7 +85,7 @@ Sport mode stays off afterwards. Switch it back on with `deploy/.venv/bin/python
 You can skip this step: trained policies are ready in `deploy/example_policies/`,
 `go2_velocity.npz` (standard gait) and `go2_crawl.npz` (crawl), and step 3 loads them directly.
 
-To train your own (~25 min each on an RTX 4090, needs `./scripts/install_isaaclab.sh`):
+To train your own (~25 min each on an RTX 4090, needs `make install-train`):
 ```bash
 source .venv/bin/activate
 cd third_party/unitree_rl_lab
@@ -124,7 +136,7 @@ Options and tips:
 
 - `--policy` picks the RL policy: `deploy/example_policies/go2_crawl.npz` or `go2_velocity.npz`, or your own export from step 2 (`deploy/policies/my_crawl.npz`).
 - Add `--dry_run` to terminal 2 to test without moving the robot.
-- VLA model: `--model edge` (default) runs on any GPU but mostly ignores the prompt. `--model full` (7B) follows prompts and was used for our tests, but needs ~20 GB of GPU memory and `./scripts/install_vla.sh --full`.
+- VLA model: `--model edge` (default) runs on any GPU but mostly ignores the prompt. `--model full` (7B) follows prompts and was used for our tests, but needs ~20 GB of GPU memory and `make install-vla-full`.
 - The sticks override the VLA. The crawl policy barely moves below 0.5 m/s.
 - `./scripts/look.sh` shows which objects the robot sees. Use those in prompts.
 
