@@ -27,3 +27,14 @@ unitree_rl_lab = { path = "third_party/unitree_rl_lab/source/unitree_rl_lab", ed
 [[tool.uv.index]]
 name = "nvidia"
 url = "https://pypi.nvidia.com"
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+pythonpath = [".", "deploy"]
+markers = [
+    "robot: needs the robot",
+    "jetson: needs the Jetson",
+    "vla: needs a GPU and vla/.venv",
+    "chain: needs the robot and vla/.venv",
+    "motion: moves the robot",
+]
